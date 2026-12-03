@@ -1,20 +1,20 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Painel | Studio Nicolly Nascimento</title>
 <style>
-:root{--p:#FF1F8E;--p2:#FF5CAE}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#07030a;color:#f6eef2}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 20px;background:#14070f;border-bottom:1px solid #3a1a2b;position:sticky;top:0;z-index:5}
+:root{--p:#E8107A;--p2:#B00058}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#FFE3EF;color:#1D0A15}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 20px;background:#fff;border-bottom:2px solid #FFB3D6;position:sticky;top:0;z-index:5}
 h1{font-size:1.1rem;margin:0}h2{margin:28px 0 12px;font-size:1.3rem;color:var(--p2)}h3{margin:0 0 10px}
 main{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
-nav{display:flex;gap:8px;flex-wrap:wrap}nav button,.b{font:600 .9rem inherit;font-family:inherit;border:1.5px solid #5a2a43;background:transparent;color:#fff;border-radius:10px;padding:10px 16px;cursor:pointer;min-height:42px}
-nav button[aria-selected=true],.b.p{background:var(--p);border-color:var(--p)}.b.d{border-color:#8a3a3a;color:#ffb3b3}
-input,select,textarea{font:inherit;color:#fff;background:#0a0408;border:1.5px solid #4a2438;border-radius:9px;padding:9px 11px;min-height:42px;max-width:100%}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button,.b{font:600 .9rem inherit;font-family:inherit;border:1.5px solid #E8107A;background:#fff;color:#B00058;border-radius:10px;padding:10px 16px;cursor:pointer;min-height:42px}
+nav button[aria-selected=true],.b.p{background:var(--p);border-color:var(--p);color:#fff}.b.d{border-color:#c0392b;color:#c0392b}
+input,select,textarea{font:inherit;color:#1D0A15;background:#fff;border:1.5px solid #E8A3C6;border-radius:9px;padding:9px 11px;min-height:42px;max-width:100%}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--p2)}
-.card{background:#14070f;border:1px solid #3a1a2b;border-radius:16px;padding:16px;margin-bottom:14px}
-.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}.g label{display:grid;gap:4px;font-size:.82rem;color:#cdb;color:#d9bccb}
-.w2{grid-column:span 2}.sv{border-top:1px solid #3a1a2b;padding-top:14px;margin-top:14px}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;background:#3a1a2b}.tag.w{background:#6b3a00;color:#ffd9a0}.tag.x{background:#5a1a1a}
+.card{background:#fff;border:1px solid #FFB3D6;border-radius:16px;padding:16px;margin-bottom:14px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}.g label{display:grid;gap:4px;font-size:.82rem;color:#6b2147}
+.w2{grid-column:span 2}.sv{border-top:1px solid #FFD0E5;padding-top:14px;margin-top:14px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;background:#FFD0E5}.tag.w{background:#ffe9b0}.tag.x{background:#ffc9c9}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--p);padding:12px 20px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:90vw}#msg.e{background:#8a1f1f}
-table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid #3a1a2b;text-align:left;vertical-align:top;font-size:.93rem}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid #FFD0E5;text-align:left;vertical-align:top;font-size:.93rem}
 .lg{max-width:360px;margin:12vh auto;padding:0 16px}.lg input{width:100%;margin:10px 0}
 </style></head><body>
 <div id="app"></div><div id="msg" role="status"></div>
@@ -27,15 +27,15 @@ function brl(c){return(c/100).toLocaleString('pt-BR',{style:'currency',currency:
 function hm(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function pm(s){var p=String(s).split(':');return +p[0]*60+ +p[1]}
 function save(path,body,ok){api('/api/admin/'+path,body).then(function(r){D=r;say(ok||'Salvo.');draw()}).catch(function(e){say(e.message,1);if(e.code===401)login()})}
-function login(){app.textContent='';var pw=h('input',{type:'password',autocomplete:'current-password',placeholder:'Senha'}),er=h('p',{});
- function go(){api('/api/admin/login',{password:pw.value}).then(load).catch(function(e){er.textContent=e.message})}
+function login(){app.textContent='';var em=h('input',{type:'email',autocomplete:'username',placeholder:'E-mail'}),pw=h('input',{type:'password',autocomplete:'current-password',placeholder:'Senha'}),er=h('p',{style:'color:#c0392b;font-weight:600'});
+ function go(){api('/api/admin/login',{email:em.value,password:pw.value}).then(load).catch(function(e){er.textContent=e.message})}
  pw.onkeydown=function(e){if(e.key==='Enter')go()};
- app.appendChild(h('div',{class:'lg'},[h('h1',{text:'Painel do Studio Nicolly Nascimento'}),pw,h('button',{class:'b p',onclick:go,text:'Entrar'}),er]))}
+ app.appendChild(h('div',{class:'lg'},[h('h1',{text:'Painel do Studio Nicolly Nascimento'}),em,pw,h('button',{class:'b p',onclick:go,text:'Entrar'}),er]))}
 function load(){api('/api/admin/data').then(function(r){D=r;draw()}).catch(function(e){if(e.code===401)login();else say(e.message,1)})}
 function draw(){app.textContent='';
- var tabs=[['agenda','Agenda'],['servicos','Serviços e setores'],['pagamentos','Pagamentos'],['horarios','Horários']];
+ var tabs=[['agenda','Agenda'],['servicos','Serviços e setores'],['bloqueios','Bloqueios'],['pagamentos','Pagamentos'],['horarios','Horários']];
  app.appendChild(h('header',{},[h('h1',{text:'Painel · Studio Nicolly Nascimento'}),h('nav',{role:'tablist'},tabs.map(function(t){return h('button',{role:'tab','aria-selected':String(tab===t[0]),text:t[1],onclick:function(){tab=t[0];draw()}})}).concat([h('button',{text:'Sair',onclick:function(){api('/api/admin/logout',{}).then(login)}})]))]));
- var m=h('main');app.appendChild(m);({agenda:agenda,servicos:servicos,pagamentos:pagamentos,horarios:horarios})[tab](m)}
+ var m=h('main');app.appendChild(m);({agenda:agenda,bloqueios:bloqueios,servicos:servicos,pagamentos:pagamentos,horarios:horarios})[tab](m)}
 function agenda(m){
  m.appendChild(h('h2',{text:'Agendamentos (de ontem em diante)'}));
  if(!D.bookings.length)m.appendChild(h('p',{text:'Nenhum agendamento ainda.'}));
@@ -55,11 +55,11 @@ function sectorForm(s){
   h('button',{class:'b p',text:s.id?'Salvar setor':'Criar setor',onclick:function(){save('sector',{id:s.id,name:f.name.value,subtitle:f.subtitle.value,note:f.note.value,default_duration_min:f.dur.value,sort:f.sort.value,active:f.act.checked})}})]);
 }
 function svcForm(v,sid){
- var f={name:h('input',{value:v.name||''}),price:h('input',{type:'number',step:'0.01',min:0,value:v.id?(v.price_cents/100).toFixed(2):''}),dur:h('input',{type:'number',min:5,step:5,value:v.duration_min==null?'':v.duration_min,placeholder:'padrão do setor'}),sort:h('input',{type:'number',value:v.sort||0}),act:h('input',{type:'checkbox'}),desc:h('textarea',{rows:3,value:v.description||''}),sec:h('select',{},D.sectors.map(function(s){var o=h('option',{value:s.id,text:s.name});if(s.id===(v.sector_id||sid))o.selected=true;return o}))};
+ var f={name:h('input',{value:v.name||''}),price:h('input',{type:'number',step:'0.01',min:0,value:v.id?(v.price_cents/100).toFixed(2):''}),dur:h('input',{type:'number',min:5,step:5,value:v.duration_min==null?'':v.duration_min,placeholder:'padrão do setor / nenhum'}),sort:h('input',{type:'number',value:v.sort||0}),act:h('input',{type:'checkbox'}),desc:h('textarea',{rows:3,value:v.description||''}),sec:h('select',{},D.sectors.map(function(s){var o=h('option',{value:s.id,text:s.name});if(s.id===(v.sector_id||sid))o.selected=true;return o}))};
  f.act.checked=v.active!==0;
  var cf=h('select',{multiple:'multiple',size:4,style:'width:100%'},D.services.filter(function(o){return o.id!==v.id}).map(function(o){var x=h('option',{value:o.id,text:o.name});if(D.conflicts.some(function(c){return c.a===v.id&&c.b===o.id}))x.selected=true;return x}));
  var L=function(t,e,c){return h('label',{class:c||''},[t,e])},sec=D.sectors.find(function(s){return s.id===(v.sector_id||sid)});
- var warn=v.id&&v.duration_min==null&&(!sec||sec.default_duration_min==null)?h('span',{class:'tag w',text:'Sem duração: indisponível para agendamento'}):null;
+ var warn=null;
  return h('div',{class:'sv'},[warn,h('div',{class:'g'},[L('Serviço',f.name,'w2'),L('Preço (R$)',f.price),L('Duração (min)',f.dur),L('Setor',f.sec),L('Ordem',f.sort),L('Ativo',f.act)]),
   h('div',{style:'margin:10px 0'},[L('Descrição (uma linha por item)',f.desc)]),
   v.id?h('div',{style:'margin:10px 0'},[L('Não pode ser combinado com (Ctrl/Cmd para vários)',cf)]):null,
@@ -69,9 +69,18 @@ function servicos(m){
  m.appendChild(h('p',{text:'As mudanças aparecem no site na hora. Preço e duração novos valem só para agendamentos futuros: os já feitos guardam o valor da época.'}));
  D.sectors.forEach(function(s){m.appendChild(h('h2',{text:s.name+(s.active?'':' (desativado)')}));var c=sectorForm(s);D.services.filter(function(v){return v.sector_id===s.id}).forEach(function(v){c.appendChild(svcForm(v))});c.appendChild(h('details',{class:'sv'},[h('summary',{text:'+ Novo serviço neste setor'}),svcForm({},s.id)]));m.appendChild(c)});
  m.appendChild(h('h2',{text:'Novo setor'}));m.appendChild(sectorForm({}))}
+function bloqueios(m){
+ m.appendChild(h('h2',{text:'Bloquear horários'}));
+ m.appendChild(h('p',{text:'Horários bloqueados somem do site para as clientes. Use para folgas, almoço, compromissos ou dias fechados.'}));
+ var dt=h('input',{type:'date'}),a=h('input',{type:'time',value:'12:00'}),z=h('input',{type:'time',value:'13:00'}),full=h('input',{type:'checkbox'}),rs=h('input',{placeholder:'Motivo (opcional)',maxlength:120});
+ full.onchange=function(){a.disabled=z.disabled=full.checked};
+ m.appendChild(h('div',{class:'card g'},[h('label',{},['Data',dt]),h('label',{},['Dia inteiro',full]),h('label',{},['Das',a]),h('label',{},['Até',z]),h('label',{class:'w2'},['Motivo',rs]),h('button',{class:'b p',text:'Bloquear',onclick:function(){save('block',{date:dt.value,full:full.checked,start:pm(a.value),end:pm(z.value),reason:rs.value},'Horário bloqueado.')}})]));
+ m.appendChild(h('h2',{text:'Bloqueios ativos'}));
+ if(!D.blocks.length)m.appendChild(h('p',{text:'Nenhum bloqueio.'}));
+ D.blocks.forEach(function(b){m.appendChild(h('div',{class:'card g'},[h('strong',{text:b.date.split('-').reverse().join('/')+' · '+(b.start_min===0&&b.end_min===1440?'dia inteiro':hm(b.start_min)+' às '+hm(b.end_min))+(b.reason?' · '+b.reason:'')}),h('button',{class:'b d',text:'Remover bloqueio',onclick:function(){save('unblock',{id:b.id},'Bloqueio removido.')}})]))})}
 function pagamentos(m){
  m.appendChild(h('h2',{text:'Formas de pagamento aceitas'}));
- m.appendChild(h('p',{text:'Só o que estiver ativo aqui aparece para a cliente. Sem nenhuma ativa, o agendamento segue com “a combinar”. Nunca são pedidos dados de cartão.'}));
+ m.appendChild(h('p',{text:'A cliente escolhe uma destas ao agendar (obrigatório). Edite, desative ou adicione as que você aceita. Nunca são pedidos dados de cartão.'}));
  D.payments.forEach(function(p){var n=h('input',{value:p.name}),a=h('input',{type:'checkbox'});a.checked=!!p.active;m.appendChild(h('div',{class:'card g'},[h('label',{},['Nome',n]),h('label',{},['Ativa',a]),h('button',{class:'b p',text:'Salvar',onclick:function(){save('payment',{id:p.id,name:n.value,active:a.checked})}})]))});
  var n=h('input',{placeholder:'Ex.: Pix'});m.appendChild(h('div',{class:'card g'},[h('label',{},['Nova forma',n]),h('button',{class:'b p',text:'Adicionar',onclick:function(){save('payment',{name:n.value},'Adicionada.')}})]))}
 function horarios(m){

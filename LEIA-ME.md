@@ -3,24 +3,23 @@
 ## Rodar
 Requer Node.js 22.13 ou superior. Sem `npm install` (zero dependências, banco SQLite embutido).
 
-    ADMIN_PASSWORD="sua-senha-forte" node server.js
+    node server.js
 
-- Site: http://localhost:3000   |  Painel: http://localhost:3000/admin
-- Sem `ADMIN_PASSWORD`, uma senha aleatória é gerada na 1ª execução e salva em `data/SENHA_ADMIN_INICIAL.txt` (apague depois de anotar).
-- Porta: variável `PORT`. Em produção, rode atrás de HTTPS (Nginx/Caddy) e mantenha o processo com pm2 ou systemd.
-- Dados: `data/studio.db`. Faça backup desse arquivo. Não é servido ao público.
+- Site: http://localhost:3000   |  Painel: http://localhost:3000/admin (também há o link "Área da profissional" no rodapé do site)
+- **Login do painel:** e-mail `studionicollynst@hotmail.com`, senha `studiocolly0111*`
+  (para trocar, rode com `ADMIN_EMAIL` e `ADMIN_PASSWORD` definidos).
+- O painel e o agendamento precisam do servidor Node rodando: não funcionam em hospedagem estática (só HTML).
+- Porta: variável `PORT`. Em produção use HTTPS (Nginx/Caddy) e mantenha o processo com pm2 ou systemd.
+- Dados: `data/studio.db`. Faça backup desse arquivo.
 
-## O que configurar no painel antes de divulgar
-1. **Pagamentos**: nenhuma forma vem cadastrada (não foram informadas). Cadastre as aceitas; enquanto não houver, o agendamento segue com "a combinar".
-2. **Durações dos setores 5 (Serviços adicionais) e 6 (Arte fixa)**: não foram informadas. Ficam visíveis na tabela, mas só liberam para agendar quando você definir a duração.
-3. **Horários**: carga inicial segunda a sábado, 9h às 18h (o que já estava no site). Ajuste intervalo, antecedência mínima e limite de dias.
-4. **Combinações**: só "Manutenção completa" × "Manutenção simples" vêm bloqueadas entre si. Ajuste em cada serviço.
+## Painel
+- **Agenda:** agendamentos, WhatsApp da cliente, cancelar.
+- **Bloqueios:** bloqueie um horário ou o dia inteiro; some do site na hora.
+- **Serviços e setores:** preços, durações, descrições, ativar/desativar, serviços que não combinam.
+- **Pagamentos:** formas oferecidas à cliente (vêm Pix, cartão de crédito, cartão de débito e dinheiro; edite à vontade).
+- **Horários:** expediente por dia, intervalo, antecedência mínima e limite de dias.
 
-## Regras já implementadas
-- Fluxo: dados → serviços → data/horário → revisão → confirmação (sem conta, sem senha, sem dado de cartão).
-- Horários oferecidos só quando a soma das durações cabe no expediente; conflito é revalidado no servidor ao salvar.
-- Cada agendamento guarda nome, preço e duração da época: mudar o catálogo depois não altera os já feitos.
-- Vinheta com botão de pular (também Esc/Enter), desligada automaticamente com "reduzir movimento".
-
-## Fotos
-As fotos de trabalhos foram trocadas pelas 7 enviadas (nicolly.jpg, a foto dela, não foi alterada). Para trocar de novo, substitua os arquivos em `public/img/`.
+## Regras
+- Agendamento: dados (nome, WhatsApp, como vai pagar, observações) → serviços → data/horário → revisão → confirmação.
+- Serviços sem duração informada (setores 5 e 6) não somam tempo: a cliente escolhe junto de um serviço principal.
+- Cada agendamento guarda preço e duração da época; mudar o catálogo não altera os já feitos.

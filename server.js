@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY,name TEXT NOT NULL,ac
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY,created_at TEXT NOT NULL,client_name TEXT NOT NULL,whatsapp TEXT NOT NULL,payment_name TEXT,notes TEXT DEFAULT '',date TEXT NOT NULL,start_min INTEGER NOT NULL,end_min INTEGER NOT NULL,total_cents INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'confirmed');
 CREATE TABLE IF NOT EXISTS booking_items(id INTEGER PRIMARY KEY,booking_id INTEGER NOT NULL REFERENCES bookings(id),service_id INTEGER,sector_name TEXT,name TEXT NOT NULL,price_cents INTEGER NOT NULL,duration_min INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS blocks(id INTEGER PRIMARY KEY,date TEXT NOT NULL,start_min INTEGER NOT NULL,end_min INTEGER NOT NULL,reason TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS b_date ON bookings(date,status);`);
 const q=(s,...a)=>db.prepare(s).all(...a),q1=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a);
 const getS=(k,d)=>{const r=q1('SELECT v FROM settings WHERE k=?',k);return r?JSON.parse(r.v):d};
@@ -36,17 +37,20 @@ if(!q1('SELECT 1 x FROM sectors')){
  const mc=V(s4,'Manutenção completa',150,0,'Manutenção em até 30 dias.\nEsmaltação em gel (qualquer arte feita com esmaltação em gel, desde que não seja tão elaborada).\nÀ escolha da cliente: 1 par de encapsulada ou 1 par de decoração.\n1 unha quebrada (cortesia).');
  const ms=V(s4,'Manutenção simples',140,0,'Manutenção em até 30 dias.\nEsmaltação em gel simples.\nCores lisas, sem francesinha e sem artes.\n1 unha quebrada (cortesia).');
  run('INSERT INTO conflicts VALUES(?,?),(?,?)',mc,ms,ms,mc);
- const s5=S('Serviços adicionais de manutenção','','Tempo de duração ainda não definido: o agendamento online fica liberado assim que a profissional configurar a duração no painel.',null);
+ const s5=S('Serviços adicionais de manutenção','','',null);
  [['Reposição de unhas quebradas na manutenção (gel, fibra ou molde F1)',10],['Reposição de unhas quebradas fora da manutenção (gel, fibra ou molde F1)',20],['Remoção de alongamento',40],['Troca da cor do gel de nude para branco, branco para nude ou gel de brilho (necessário remover e reaplicar)',20],['Pó cromo (nos 10 dedos)',10]].forEach(x=>V(s5,x[0],x[1]));
- const s6=S('Arte fixa','Decoração adicional','Tempo de duração ainda não definido: o agendamento online fica liberado assim que a profissional configurar a duração no painel.',null);
+ const s6=S('Arte fixa','Decoração adicional','',null);
  [['Baby Boomer (10 dedos — mão toda)',25],['Encapsulada',10],['Efeito em alto relevo',10]].forEach(x=>V(s6,x[0],x[1]));
 }
 if(getS('hours',null)===null){setS('hours',{0:null,1:[540,1080],2:[540,1080],3:[540,1080],4:[540,1080],5:[540,1080],6:[540,1080]});setS('step',30);setS('notice_h',2);setS('max_days',60);}
-if(!q1("SELECT v FROM settings WHERE k='admin'")){
- const pw=process.env.ADMIN_PASSWORD||crypto.randomBytes(6).toString('base64url'),salt=crypto.randomBytes(16).toString('hex');
- setS('admin',{salt,hash:crypto.scryptSync(pw,salt,32).toString('hex')});setS('secret',crypto.randomBytes(32).toString('hex'));
- if(!process.env.ADMIN_PASSWORD){fs.writeFileSync(path.join(DATA,'SENHA_ADMIN_INICIAL.txt'),pw+'\n');console.log('\n  Senha inicial do painel (/admin): '+pw+'\n  (também salva em data/SENHA_ADMIN_INICIAL.txt — troque e apague)\n')}
+const ADMIN_EMAIL=(process.env.ADMIN_EMAIL||'studionicollynst@hotmail.com').toLowerCase(),ADMIN_PASS=process.env.ADMIN_PASSWORD||'studiocolly0111*';
+const cur=getS('admin',null);
+if(!cur||cur.email!==ADMIN_EMAIL||process.env.ADMIN_PASSWORD){ // 1ª execução, migração de versões antigas ou senha definida por variável de ambiente
+ const salt=crypto.randomBytes(16).toString('hex');setS('admin',{email:ADMIN_EMAIL,salt,hash:crypto.scryptSync(ADMIN_PASS,salt,32).toString('hex')});
 }
+if(!q1("SELECT v FROM settings WHERE k='secret'"))setS('secret',crypto.randomBytes(32).toString('hex'));
+if(!getS('pay_seeded',false)){if(!q1('SELECT 1 x FROM payments'))['Pix','Cartão de crédito','Cartão de débito','Dinheiro'].forEach(n=>run('INSERT INTO payments(name) VALUES(?)',n));setS('pay_seeded',true)}
+run("UPDATE sectors SET note='' WHERE note LIKE 'Tempo de duração ainda não definido%'");
 
 /* ---------- utilidades ---------- */
 const nowSP=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{date:`${p.year}-${p.month}-${p.day}`,min:+p.hour*60+ +p.minute}};
@@ -59,17 +63,18 @@ function resolve(ids){ // valida combinação e devolve itens com preço/duraç�
  if(!Array.isArray(ids)||!ids.length||ids.length>20)throw new E('Selecione ao menos um serviço.');
  ids=[...new Set(ids.map(Number))];const all=svcRows(),items=ids.map(i=>all.find(v=>v.id===i));
  if(items.some(x=>!x))throw new E('Um dos serviços não está mais disponível.');
- for(const it of items){if(!effDur(it)>0)throw new E(`"${it.name}" ainda não está liberado para agendamento online.`)}
- const bad=q('SELECT a,b FROM conflicts').find(c=>ids.includes(c.a)&&ids.includes(c.b));
+  const bad=q('SELECT a,b FROM conflicts').find(c=>ids.includes(c.a)&&ids.includes(c.b));
  if(bad)throw new E('Alguns dos serviços escolhidos não podem ser combinados.');
- return items.map(it=>({service_id:it.id,sector_name:it.sec_name,name:it.name,price_cents:it.price_cents,duration_min:effDur(it)}));
+ const out=items.map(it=>({service_id:it.id,sector_name:it.sec_name,name:it.name,price_cents:it.price_cents,duration_min:effDur(it)||0}));
+ if(!out.some(x=>x.duration_min>0))throw new E('Escolha ao menos um serviço principal (alongamento, manicure, pedicure ou manutenção).');
+ return out;
 }
 class E extends Error{constructor(m,c=400){super(m);this.code=c}}
 function slotsFor(date,total){
  if(!okDate(date))throw new E('Data inválida.');
  const n=nowSP(),h=getS('hours',{})[dow(date)],step=getS('step',30),maxd=getS('max_days',60);
  if(!h||date<n.date||date>addDays(n.date,maxd))return[];
- const busy=q("SELECT start_min s,end_min e FROM bookings WHERE date=? AND status='confirmed'",date);
+ const busy=q("SELECT start_min s,end_min e FROM bookings WHERE date=? AND status='confirmed' UNION ALL SELECT start_min,end_min FROM blocks WHERE date=?",date,date);
  const out=[],min0=date===n.date?n.min+getS('notice_h',2)*60:0;
  for(let s=h[0];s+total<=h[1];s+=step){if(s<min0)continue;if(busy.some(b=>s<b.e&&s+total>b.s))continue;out.push(s)}
  return out;
@@ -86,8 +91,8 @@ const hits=new Map();const limit=(k,max,ms)=>{const t=Date.now(),a=(hits.get(k)|
 setInterval(()=>{const t=Date.now();for(const[k,a]of hits)if(!a.some(x=>t-x<6e5))hits.delete(k)},6e4).unref();
 
 /* ---------- API ---------- */
-const catalog=()=>({sectors:q('SELECT id,name,subtitle,note,default_duration_min FROM sectors WHERE active=1 ORDER BY sort,id').map(s=>({...s,services:svcRows().filter(v=>v.sector_id===s.id).sort((a,b)=>a.sort-b.sort).map(v=>({id:v.id,name:v.name,description:v.description,price_cents:v.price_cents,duration_min:effDur(v),bookable:effDur(v)>0}))})),conflicts:q('SELECT a,b FROM conflicts'),payments:q('SELECT id,name FROM payments WHERE active=1 ORDER BY id'),max_days:getS('max_days',60),today:nowSP().date,hours:getS('hours',{})});
-function adminData(){return{sectors:q('SELECT * FROM sectors ORDER BY sort,id'),services:q('SELECT * FROM services ORDER BY sector_id,sort,id'),conflicts:q('SELECT a,b FROM conflicts'),payments:q('SELECT * FROM payments ORDER BY id'),hours:getS('hours',{}),step:getS('step',30),notice_h:getS('notice_h',2),max_days:getS('max_days',60),bookings:q('SELECT * FROM bookings WHERE date>=? ORDER BY date,start_min',addDays(nowSP().date,-1)).map(b=>({...b,items:q('SELECT name,price_cents,duration_min FROM booking_items WHERE booking_id=?',b.id)}))}}
+const catalog=()=>({sectors:q('SELECT id,name,subtitle,note,default_duration_min FROM sectors WHERE active=1 ORDER BY sort,id').map(s=>({...s,services:svcRows().filter(v=>v.sector_id===s.id).sort((a,b)=>a.sort-b.sort).map(v=>({id:v.id,name:v.name,description:v.description,price_cents:v.price_cents,duration_min:effDur(v),bookable:true}))})),conflicts:q('SELECT a,b FROM conflicts'),payments:q('SELECT id,name FROM payments WHERE active=1 ORDER BY id'),max_days:getS('max_days',60),today:nowSP().date,hours:getS('hours',{})});
+function adminData(){return{sectors:q('SELECT * FROM sectors ORDER BY sort,id'),services:q('SELECT * FROM services ORDER BY sector_id,sort,id'),conflicts:q('SELECT a,b FROM conflicts'),payments:q('SELECT * FROM payments ORDER BY id'),hours:getS('hours',{}),step:getS('step',30),notice_h:getS('notice_h',2),max_days:getS('max_days',60),blocks:q('SELECT * FROM blocks WHERE date>=? ORDER BY date,start_min',addDays(nowSP().date,-1)),bookings:q('SELECT * FROM bookings WHERE date>=? ORDER BY date,start_min',addDays(nowSP().date,-1)).map(b=>({...b,items:q('SELECT name,price_cents,duration_min FROM booking_items WHERE booking_id=?',b.id)}))}}
 const int=(v,min,max)=>{v=Math.round(Number(v));if(!Number.isFinite(v)||v<min||v>max)throw new E('Valor numérico inválido.');return v};
 const durOrNull=v=>(v===''||v==null)?null:int(v,5,720);
 const b01=v=>v?1:0;
@@ -100,19 +105,20 @@ async function api(req,res,url,body){
   const name=clean(body.name,100),wa=String(body.whatsapp||'').replace(/\D/g,'');
   if(name.length<3||!/\s/.test(name))throw new E('Informe seu nome completo.');
   if(wa.length<10||wa.length>13)throw new E('Informe um WhatsApp válido com DDD.');
-  const pays=q('SELECT * FROM payments WHERE active=1');let pay=null;
-  if(pays.length){pay=pays.find(x=>x.id===Number(body.payment_id));if(!pay)throw new E('Escolha a forma de pagamento.')}
+  const pays=q('SELECT * FROM payments WHERE active=1');let payName=null;
+  if(pays.length){const pay=pays.find(x=>x.id===Number(body.payment_id));if(!pay)throw new E('Escolha como você vai pagar.');payName=pay.name}
+  else{payName=clean(body.payment_text,60);if(!payName)throw new E('Informe como você vai pagar.')}
   const items=resolve(body.service_ids),total=items.reduce((a,x)=>a+x.duration_min,0),cents=items.reduce((a,x)=>a+x.price_cents,0);
   const start=int(String(body.start||'').split(':').reduce((h,m)=>h*60+ +m,0),0,1439);
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!slotsFor(body.date,total).includes(start))throw new E('Esse horário acabou de ser ocupado. Escolha outro.',409);
-   const id=run("INSERT INTO bookings(created_at,client_name,whatsapp,payment_name,notes,date,start_min,end_min,total_cents) VALUES(?,?,?,?,?,?,?,?,?)",new Date().toISOString(),name,wa,pay?pay.name:null,clean(body.notes,500),body.date,start,start+total,cents).lastInsertRowid;
+   const id=run("INSERT INTO bookings(created_at,client_name,whatsapp,payment_name,notes,date,start_min,end_min,total_cents) VALUES(?,?,?,?,?,?,?,?,?)",new Date().toISOString(),name,wa,payName,clean(body.notes,500),body.date,start,start+total,cents).lastInsertRowid;
    for(const it of items)run('INSERT INTO booking_items(booking_id,service_id,sector_name,name,price_cents,duration_min) VALUES(?,?,?,?,?,?)',id,it.service_id,it.sector_name,it.name,it.price_cents,it.duration_min);
    db.exec('COMMIT');return{id,date:body.date,start:hhmm(start),end:hhmm(start+total),total_cents:cents,items};
   }catch(e){db.exec('ROLLBACK');throw e}
  }
- if(p==='/api/admin/login'&&m==='POST'){limit('lg'+ip,10,6e5);const a=getS('admin',{});const h=crypto.scryptSync(String(body.password||''),a.salt,32);if(!crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex')))throw new E('Senha incorreta.',401);res.setHeader('Set-Cookie',`adm=${mkTok()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`+(req.headers['x-forwarded-proto']==='https'?'; Secure':''));return{ok:1}}
+ if(p==='/api/admin/login'&&m==='POST'){limit('lg'+ip,10,6e5);const a=getS('admin',{});const h=crypto.scryptSync(String(body.password||''),a.salt,32);const mailOk=String(body.email||'').trim().toLowerCase()===a.email;if(!crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex'))||!mailOk)throw new E('E-mail ou senha incorretos.',401);res.setHeader('Set-Cookie',`adm=${mkTok()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`+(req.headers['x-forwarded-proto']==='https'?'; Secure':''));return{ok:1}}
  if(p.startsWith('/api/admin/')){
   if(!okTok(cookie(req,'adm')))throw new E('Sessão expirada.',401);
   if(m==='POST'&&p==='/api/admin/logout'){res.setHeader('Set-Cookie','adm=; HttpOnly; Path=/; Max-Age=0');return{ok:1}}
@@ -126,6 +132,8 @@ async function api(req,res,url,body){
    if(Array.isArray(body.conflicts)){run('DELETE FROM conflicts WHERE a=? OR b=?',id,id);for(const o of body.conflicts.map(Number).filter(o=>o&&o!==id)){run('INSERT OR IGNORE INTO conflicts VALUES(?,?)',id,o);run('INSERT OR IGNORE INTO conflicts VALUES(?,?)',o,id)}}}
   else if(e==='payment'){const n=clean(body.name,60);if(!n)throw new E('Informe o nome.');if(body.id)run('UPDATE payments SET name=?,active=? WHERE id=?',n,b01(body.active),int(body.id,1,1e9));else run('INSERT INTO payments(name) VALUES(?)',n)}
   else if(e==='hours'){const h={};for(let d=0;d<7;d++){const x=body.hours?.[d];h[d]=x&&x[0]!=null&&x[1]!=null?[int(x[0],0,1439),int(x[1],1,1440)]:null;if(h[d]&&h[d][0]>=h[d][1])throw new E('Horário de fechamento deve ser depois da abertura.')}setS('hours',h);setS('step',int(body.step,10,240));setS('notice_h',int(body.notice_h,0,168));setS('max_days',int(body.max_days,1,365))}
+  else if(e==='block'){if(!okDate(body.date))throw new E('Escolha a data.');const a=body.full?0:int(body.start,0,1439),z=body.full?1440:int(body.end,1,1440);if(a>=z)throw new E('O fim do bloqueio deve ser depois do início.');run('INSERT INTO blocks(date,start_min,end_min,reason) VALUES(?,?,?,?)',body.date,a,z,clean(body.reason,120))}
+  else if(e==='unblock'){run('DELETE FROM blocks WHERE id=?',int(body.id,1,1e9))}
   else if(e==='cancel'){run("UPDATE bookings SET status='cancelled' WHERE id=?",int(body.id,1,1e9))}
   else throw new E('Não encontrado.',404);
   return adminData();
